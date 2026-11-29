@@ -782,7 +782,7 @@ function draw(){
   document.title=shopTitle();
   document.documentElement.lang=L();
   {const vb=$('#viewSeg').querySelectorAll('button');vb[0].textContent=tr('หน้าร้าน');vb[1].textContent=tr('หลังบ้าน');$('#viewSeg').setAttribute('aria-label',tr('โหมด'));const xb=$('#modal .x');if(xb)xb.setAttribute('aria-label',tr('ปิด'));
-   $('#langWrap').hidden=S.view==='admin';const sl=shopLang();$('#langBtn').textContent=sl.toUpperCase();$('#langBtn').setAttribute('aria-label',tr('ภาษา'));
+   $('#langWrap').hidden=false;$('#langWrap').style.order=S.view==='admin'?'9':'';const sl=S.view==='admin'?(LANGNAMES[S.alang]?S.alang:'th'):shopLang();$('#langBtn').textContent=sl.toUpperCase();$('#langBtn').setAttribute('aria-label',tr('ภาษา'));
    $('#langMenu').innerHTML=Object.keys(LANGNAMES).map(c=>'<button data-act="setlang" data-l="'+c+'" aria-pressed="'+(c===sl)+'"><b>'+c.toUpperCase()+'</b><span>'+LANGNAMES[c]+'</span></button>').join('');}
   const seg=$('#viewSeg');seg.hidden=!S.canEdit;{const lb=$('#loginBtn');lb.hidden=!!S.canEdit;lb.textContent=tr('เข้าสู่ระบบ')}{const ob=$('#logoutBtn');ob.hidden=!S.canEdit;ob.textContent=tr('ออกจากระบบ')}{const ib=$('#installBtn');if(ib)ib.textContent=tr('ติดตั้งแอป')}
   if(!S.canEdit&&S.view==='admin')S.view='shop';
@@ -1225,7 +1225,7 @@ document.addEventListener('click',e=>{
   switch(a){
     case 'close':closeModal();break;
     case 'lang':{const lm=$('#langMenu');lm.hidden=!lm.hidden;if(!lm.hidden){lm.style.left='0';lm.style.right='auto';const br=$('#langBtn').getBoundingClientRect();if(br.left+lm.offsetWidth>window.innerWidth-8){lm.style.left='auto';lm.style.right='0'}}break}
-    case 'setlang':S.lang=b.dataset.l;lsSet('ac_lang',S.lang);$('#langMenu').hidden=true;render();break;
+    case 'setlang':if(S.view==='admin'){S.alang=b.dataset.l;lsSet('ac_alang',S.alang)}else{S.lang=b.dataset.l;lsSet('ac_lang',S.lang)}$('#langMenu').hidden=true;render();break;
     case 'view':S.view=b.dataset.v;history.replaceState(null,'','#'+(S.view==='admin'?'admin':S.spage==='home'?'shop':S.spage));render();window.scrollTo(0,0);break;
     case 'spage':S.spage=b.dataset.p;S.view='shop';history.pushState(null,'','#'+(S.spage==='home'?'shop':S.spage));render();window.scrollTo(0,0);break;
     case 'newrev':revForm();break;
