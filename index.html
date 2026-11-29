@@ -72,6 +72,13 @@ h1,h2,h3,h4{font-family:var(--f-d);margin:0;font-weight:500;text-wrap:balance}
 .seg.sm button{padding:6px 12px;font-size:13px}
 .seg.tabs button{padding:9px 6px}
 #tabsHost .seg.tabs{margin:8px 0 2px}
+
+#tabsHost{min-width:0;max-width:100%}
+.seg.tabs{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;max-width:100%}
+.seg.tabs::-webkit-scrollbar{display:none}
+.seg.tabs button{flex:1 0 auto;padding:9px 11px}
+.tr{flex-wrap:wrap}
+@media(max-width:480px){.tr{flex-wrap:nowrap;gap:6px}.tr .btn{padding:10px 11px}#viewSeg button{padding:9px 10px}}
 .pchk{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}.pchk input{width:20px;height:20px;accent-color:var(--accent,#5de0cf)}
 
 .btn{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 16px;cursor:pointer;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px}
@@ -633,9 +640,9 @@ function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function cols(){const c=+S.cols||+lsGet('ac_cols')||+S.settings.cols||2;return Math.min(6,Math.max(2,c))}
 
-function qrLang(){const l=S.qrLang||lsGet('ac_qrlang')||shopLang();return LANGNAMES[l]?l:'th'}
+function qrLang(){return L()}
 function trl(k,l){if(l==='th')return k;const d=DICT[k];return d&&d[l]!=null?d[l]:k}
-function qrLangBtns(){const c=qrLang();return '<div class="seg sm" role="group">'+Object.keys(LANGNAMES).map(l=>'<button type="button" data-act="qrlang" data-l="'+l+'" aria-pressed="'+(l===c)+'">'+l.toUpperCase()+' · '+LANGNAMES[l]+'</button>').join('')+'</div>'}
+function qrLangBtns(){return ''}
 function loadImg(src){return new Promise(res=>{if(!src)return res(null);const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src})}
 function rrect(x,X,Y,W,H,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+W,Y,X+W,Y+H,r);x.arcTo(X+W,Y+H,X,Y+H,r);x.arcTo(X,Y+H,X,Y,r);x.arcTo(X,Y,X+W,Y,r);x.closePath()}
 async function qrCard(W){
@@ -774,7 +781,7 @@ function sumMonth(key){let sk=0,pk=0;for(const s of S.sales)if(s.date&&s.date.st
 
 /* ---------- render ---------- */
 let raf=0;
-function syncTabs(){try{let host=document.getElementById('tabsHost');if(!host){host=document.createElement('div');host.id='tabsHost';host.style.cssText='flex-basis:100%;width:100%';document.querySelector('.top .wrap').appendChild(host)}const tb=document.querySelector('#app .seg.tabs');if(tb){host.innerHTML='';host.appendChild(tb)}else if(S.view!=='admin'||!S.canEdit)host.innerHTML='';if(window.hh)window.hh()}catch(e){}}
+function syncTabs(){try{let host=document.getElementById('tabsHost');if(!host){host=document.createElement('div');host.id='tabsHost';host.style.cssText='flex-basis:100%;width:100%';document.querySelector('.top .wrap').appendChild(host)}const tb=document.querySelector('#app .seg.tabs');if(tb){host.innerHTML='';host.appendChild(tb);const ap=tb.querySelector('[aria-pressed=true]');if(ap)tb.scrollLeft=ap.offsetLeft-(tb.clientWidth-ap.offsetWidth)/2}else if(S.view!=='admin'||!S.canEdit)host.innerHTML='';if(window.hh)window.hh()}catch(e){}}
 function render(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{draw();syncTabs()})}
 function draw(){
   $('#shopName').textContent=shopTitle();
