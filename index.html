@@ -633,6 +633,49 @@ function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function cols(){const c=+S.cols||+lsGet('ac_cols')||+S.settings.cols||2;return Math.min(6,Math.max(2,c))}
 
+function qrLang(){const l=S.qrLang||lsGet('ac_qrlang')||shopLang();return LANGNAMES[l]?l:'th'}
+function trl(k,l){if(l==='th')return k;const d=DICT[k];return d&&d[l]!=null?d[l]:k}
+function qrLangBtns(){const c=qrLang();return '<div class="seg sm" role="group">'+Object.keys(LANGNAMES).map(l=>'<button type="button" data-act="qrlang" data-l="'+l+'" aria-pressed="'+(l===c)+'">'+l.toUpperCase()+' · '+LANGNAMES[l]+'</button>').join('')+'</div>'}
+function loadImg(src){return new Promise(res=>{if(!src)return res(null);const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src})}
+function rrect(x,X,Y,W,H,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+W,Y,X+W,Y+H,r);x.arcTo(X+W,Y+H,X,Y+H,r);x.arcTo(X,Y+H,X,Y,r);x.arcTo(X,Y,X+W,Y,r);x.closePath()}
+async function qrCard(W){
+  const s=S.settings,name=s.shopName||'JP Home air',ql=qrLang(),cap=trl('สแกนดูสินค้าและราคา',ql),k=W/1000;
+  const ff=getComputedStyle(document.body).fontFamily;
+  try{await document.fonts.ready;await Promise.all([document.fonts.load('600 40px '+ff,name+cap),document.fonts.load('400 30px '+ff,cap+(s.phone||''))])}catch(e){}
+  const logo=await loadImg(imgUrl(s.markId||s.logoId));
+  const m=window.QR.make(qrUrl()),n=m.length,qz=4,cell=Math.max(2,Math.floor(640*k/(n+qz*2))),qpx=cell*(n+qz*2);
+  const pad=56*k,logoH=logo?170*k:0,H=Math.round(pad+(logo?logoH+26*k:0)+74*k+10*k+44*k+4*k+qpx+24*k+(s.phone?44*k:0)+36*k+pad);
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  rrect(x,0,0,W,H,44*k);x.fillStyle='#fff';x.fill();x.lineWidth=3*k;x.strokeStyle='#d5dde3';x.stroke();
+  x.save();rrect(x,0,0,W,H,44*k);x.clip();x.fillStyle='#0f8f86';x.fillRect(0,0,W,14*k);x.restore();
+  x.textAlign='center';x.textBaseline='middle';let y=pad;
+  if(logo){const sz=logoH,r=sz*0.22;x.save();rrect(x,W/2-sz/2,y,sz,sz,r);x.clip();x.fillStyle='#fff';x.fillRect(W/2-sz/2,y,sz,sz);const sc=Math.max(sz/logo.width,sz/logo.height);x.drawImage(logo,W/2-logo.width*sc/2,y+sz/2-logo.height*sc/2,logo.width*sc,logo.height*sc);x.restore();y+=sz+26*k}
+  let fs=64*k;x.fillStyle='#111';x.font='600 '+fs+'px '+ff;while(x.measureText(name).width>W-2*pad&&fs>26*k){fs-=2*k;x.font='600 '+fs+'px '+ff}
+  x.fillText(name,W/2,y+37*k);y+=74*k+10*k;
+  x.fillStyle='#4a5560';x.font='400 '+30*k+'px '+ff;let cf=30*k;while(x.measureText(cap).width>W-2*pad&&cf>16*k){cf-=1*k;x.font='400 '+cf+'px '+ff}
+  x.fillText(cap,W/2,y+22*k);y+=44*k+4*k;
+  const qx=(W-qpx)/2;x.fillStyle='#fff';x.fillRect(qx,y,qpx,qpx);x.fillStyle='#000';
+  for(let r=0;r<n;r++)for(let q=0;q<n;q++)if(m[r][q])x.fillRect(qx+(q+qz)*cell,y+(r+qz)*cell,cell,cell);
+  if(logo){const bs=Math.round(n*cell*0.17),bx=qx+qpx/2-bs/2,by=y+qpx/2-bs/2;x.fillStyle='#fff';rrect(x,bx-cell,by-cell,bs+2*cell,bs+2*cell,cell*2);x.fill();x.save();rrect(x,bx,by,bs,bs,cell*1.5);x.clip();const sc=Math.max(bs/logo.width,bs/logo.height);x.drawImage(logo,qx+qpx/2-logo.width*sc/2,y+qpx/2-logo.height*sc/2,logo.width*sc,logo.height*sc);x.restore()}
+  y+=qpx+24*k;
+  if(s.phone){x.fillStyle='#111';x.font='600 '+34*k+'px '+ff;x.fillText('☎ '+s.phone,W/2,y+22*k);y+=44*k}
+  x.fillStyle='#7a8691';x.font='400 '+22*k+'px '+ff;x.fillText(qrUrl().replace(/^https?:\/\//,'').replace(/\/$/,''),W/2,y+18*k);
+  return c;
+}
+let qrTok=0;
+async function drawQR(){
+  const cv=$('#qrCv');if(!cv)return;const tok=++qrTok;
+  try{const c=await qrCard(620);if(tok!==qrTok||!$('#qrCv'))return;cv.width=c.width;cv.height=c.height;cv.getContext('2d').drawImage(c,0,0);$('#qrUrl').textContent=qrUrl()}
+  catch(e){$('#qrUrl').textContent='QR error'}
+}
+async function qrSave(){
+  try{
+    const dl=await claude.use('downloads');if(!dl){toast(tr('ดาวน์โหลดไม่ได้ในหน้านี้'));return}
+    const cv=await qrCard(1200);const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+    if(!blob)throw new Error('blob');
+    await dl.save({filename:'jp-home-air-qr-'+qrLang()+'.png',data:blob});toast(tr('บันทึกไฟล์แล้ว'));
+  }catch(e){toast(tr('ดาวน์โหลดไม่ได้ในหน้านี้'))}
+}
 function qrUrl(){return location.origin+location.pathname.replace(/index\.html$/,'')}
 function qrCanvas(size,label){
   const m=window.QR.make(qrUrl()),n=m.length,q=4,cell=Math.max(2,Math.floor(size/(n+q*2))),px=cell*(n+q*2);
@@ -648,12 +691,12 @@ function qrCanvas(size,label){
   }
   return c;
 }
-function drawQR(){
+function drawQRold(){
   const cv=$('#qrCv');if(!cv)return;
   try{const c=qrCanvas(520,false);cv.width=c.width;cv.height=c.height;cv.getContext('2d').drawImage(c,0,0);$('#qrUrl').textContent=qrUrl()}
   catch(e){$('#qrUrl').textContent='QR error'}
 }
-async function qrSave(){
+async function qrSaveOld(){
   try{
     const dl=await claude.use('downloads');if(!dl){toast(tr('ดาวน์โหลดไม่ได้ในหน้านี้'));return}
     const cv=qrCanvas(1000,true);
@@ -1029,7 +1072,7 @@ function tabSet(){
   '<div class="panel"><header><h2>'+tr('เครื่องมือ')+'</h2></header><div class="bar"><span class="note" style="flex:1;min-width:200px">'+tr('คำนวณจำนวนคงเหลือของทุกรุ่นใหม่จากประวัติรับเข้าและขายออก ใช้เมื่อตัวเลขคงเหลือไม่ตรง')+'</span><button class="btn" data-act="recalc">'+tr('คำนวณสต็อกใหม่')+'</button></div>'+'<div class="bar" style="gap:8px;flex-wrap:wrap"><button class="btn" data-act="logout">'+tr('ออกจากระบบ')+'</button>'+(S.products.length?'':'<button class="btn" data-act="seed">'+tr('นำเข้าข้อมูลเดิม')+'</button>')+'</div></div>'+
   '<div class="panel"><header><h2>'+tr('เปลี่ยนรหัสผ่านหลังบ้าน')+'</h2></header><form class="form" id="fPin" autocomplete="off">'+(true?'<label>'+tr('รหัสผ่านปัจจุบัน')+'<input name="old" type="password" autocomplete="current-password" required></label>':'')+'<div class="row2"><label>'+tr('รหัสผ่านใหม่')+'<input name="n1" type="password" autocomplete="new-password" required minlength="6" placeholder="'+tr('อย่างน้อย 6 ตัวอักษร')+'"></label><label>'+tr('ยืนยันรหัสผ่านใหม่')+'<input name="n2" type="password" autocomplete="new-password" required></label></div><div class="err" id="pinErr"></div><button class="btn primary" type="submit">'+tr('บันทึกรหัสผ่านใหม่')+'</button></form></div>'+
   (S.isOwner?'<div class="panel"><header><h2>'+tr('พนักงาน')+'</h2></header><div class="note">'+tr('เพิ่มพนักงานแล้วติ๊กเลือกสิทธิ์ของแต่ละคนได้ พนักงานกำหนดสิทธิ์เองไม่ได้')+'</div>'+(S.staff.length?S.staff.map(x=>'<div class="li" style="flex-wrap:wrap"><div class="m"><b>'+esc(x.email||x.id)+'</b></div><button class="btn sm danger" data-act="delstaff" data-id="'+esc(x.id)+'">'+tr('ลบ')+'</button><div class="pbox" style="flex-basis:100%;display:flex;gap:16px;flex-wrap:wrap;padding-top:6px">'+permBoxes(x)+'</div></div>').join(''):'<div class="note">'+tr('ยังไม่มีพนักงาน')+'</div>')+'<form class="form" id="fStaff" autocomplete="off"><div class="row2"><label>'+tr('อีเมลพนักงาน')+'<input name="email" type="email" required></label><label>'+tr('รหัสผ่านพนักงาน')+'<input name="pw" type="password" minlength="6" required autocomplete="new-password" placeholder="'+tr('อย่างน้อย 6 ตัวอักษร')+'"></label></div><div class="err" id="staffErr"></div><button class="btn primary" type="submit">'+tr('เพิ่มพนักงาน')+'</button></form></div>':'')+
-  '<div class="panel"><header><h2>'+tr('QR Code หน้าร้าน')+'</h2></header><div class="note">'+tr('ให้ลูกค้าสแกนเพื่อเปิดหน้าร้านนี้ บันทึกเป็นรูปไปพิมพ์ติดหน้าร้านได้')+'</div><div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 0"><canvas id="qrCv" style="width:min(260px,100%);height:auto;background:#fff;border-radius:12px"></canvas><div class="note mono" id="qrUrl" style="word-break:break-all;text-align:center"></div><button class="btn primary" data-act="qrsave">'+tr('บันทึก QR Code ลงเครื่อง')+'</button></div></div>'+
+  '<div class="panel"><header><h2>'+tr('QR Code หน้าร้าน')+'</h2></header><div class="note">'+tr('ให้ลูกค้าสแกนเพื่อเปิดหน้าร้านนี้ บันทึกเป็นรูปไปพิมพ์ติดหน้าร้านได้')+'</div><div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 0">'+qrLangBtns()+'<canvas id="qrCv" style="width:min(320px,100%);height:auto;background:#fff;border-radius:18px;box-shadow:var(--shadow)"></canvas><div class="note mono" id="qrUrl" style="word-break:break-all;text-align:center"></div><button class="btn primary" data-act="qrsave">'+tr('บันทึก QR Code ลงเครื่อง')+'</button></div></div>'+
   '<div class="panel"><header><h2>'+tr('สำรองข้อมูล')+'</h2></header><div class="note">'+tr('ดาวน์โหลดข้อมูลทั้งหมดเก็บไว้เป็นไฟล์ เผื่อข้อมูลหายหรือถูกลบผิด ไฟล์มีราคาทุนด้วย เก็บให้ปลอดภัย')+'</div><div class="bar" style="flex-wrap:wrap;gap:8px"><button class="btn primary" data-act="bk" data-k="json">'+tr('ไฟล์สำรองทั้งหมด')+'</button><button class="btn" data-act="bk" data-k="products">'+tr('สินค้า CSV')+'</button><button class="btn" data-act="bk" data-k="purchases">'+tr('รับเข้า CSV')+'</button><button class="btn" data-act="bk" data-k="sales">'+tr('ขายออก CSV')+'</button></div></div>'+
   '<div class="note">'+tr('ข้อมูลราคาซื้อเข้า ประวัติรับเข้า และประวัติขาย อ่านได้เฉพาะผู้มีสิทธิ์แก้ไขของหน้านี้ ผู้เข้าชมทั่วไปเห็นเพียงสินค้า ราคาขาย และจำนวนคงเหลือ')+'</div>';
 }
@@ -1213,6 +1256,7 @@ document.addEventListener('click',e=>{
     case 'seed':seedOld();break;
     case 'install':if(window.installApp)window.installApp();break;
     case 'qrsave':qrSave();break;
+    case 'qrlang':S.qrLang=b.dataset.l;lsSet('ac_qrlang',S.qrLang);render();break;
     case 'delstaff':armed(b,async()=>{try{await S.db.doc('staff/'+b.dataset.id).delete();toast(tr('ลบพนักงานแล้ว'))}catch(x){toast(tr('ลบไม่สำเร็จ'))}});break;
     case 'reload':location.reload();break;
     case 'hk':S.hist.kind=b.dataset.k;S.hist.month='all';render();break;
