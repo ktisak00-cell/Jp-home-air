@@ -79,6 +79,11 @@ h1,h2,h3,h4{font-family:var(--f-d);margin:0;font-weight:500;text-wrap:balance}
 .seg.tabs button{flex:1 0 auto;padding:9px 11px}
 .tr{flex-wrap:wrap}
 @media(max-width:480px){.tr{flex-wrap:nowrap;gap:6px}.tr .btn{padding:10px 11px}#viewSeg button{padding:9px 10px}}
+
+/* sticky sheet header + submit */
+.sheet-h{position:sticky;top:-20px;z-index:6;margin:-20px calc(-1*max(18px,env(safe-area-inset-right,0px))) 14px calc(-1*max(18px,env(safe-area-inset-left,0px)));padding:20px max(18px,env(safe-area-inset-right,0px)) 12px max(18px,env(safe-area-inset-left,0px));background:var(--surface);border-bottom:1px solid var(--line);border-radius:24px 24px 0 0}
+#mb form button[type=submit]{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom,0px));z-index:5;box-shadow:0 0 0 12px var(--surface),0 -16px 20px 8px var(--surface)}
+#mb form{padding-bottom:6px}
 .pchk{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}.pchk input{width:20px;height:20px;accent-color:var(--accent,#5de0cf)}
 
 .btn{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 16px;cursor:pointer;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px}
@@ -1085,6 +1090,23 @@ function tabSet(){
 }
 
 /* ---------- modal ---------- */
+const THOU='.';
+function fmtNum(v){return String(v==null?'':v).replace(/\D/g,'').replace(/\B(?=(\d{3})+(?!\d))/g,THOU)}
+function initFmt(el){
+  if(el.__fmt)return;el.__fmt=1;
+  const d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+  const min=parseInt(el.getAttribute('min')||'0',10);
+  el.type='text';el.setAttribute('inputmode','numeric');el.setAttribute('autocomplete','off');el.setAttribute('pattern',min>=1?'[1-9][0-9.]*':'[0-9.]*');
+  Object.defineProperty(el,'value',{configurable:true,get(){return d.get.call(el).replace(/\D/g,'')},set(v){d.set.call(el,fmtNum(v))}});
+  d.set.call(el,fmtNum(d.get.call(el)));
+  el.addEventListener('input',()=>{
+    const cur=d.get.call(el),pos=el.selectionStart==null?cur.length:el.selectionStart;
+    const nb=cur.slice(0,pos).replace(/\D/g,'').length,f=fmtNum(cur);
+    if(f!==cur){d.set.call(el,f);let c=0,i=0;for(;i<f.length&&c<nb;i++){if(/\d/.test(f[i]))c++}try{el.setSelectionRange(i,i)}catch(e){}}
+  });
+}
+function scanFmt(n){try{if(n.nodeType!==1)return;if(n.matches&&n.matches('input[type=number]'))initFmt(n);n.querySelectorAll&&n.querySelectorAll('input[type=number]').forEach(initFmt)}catch(e){}}
+try{new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(scanFmt))).observe(document.body,{childList:true,subtree:true});scanFmt(document.body)}catch(e){}
 function openModal(title,html){$('#mt').innerHTML=title;$('#mb').innerHTML=html;$('#modal').hidden=false;$('#modal .sheet').scrollTop=0}
 function closeModal(){$('#modal').hidden=true;$('#mb').innerHTML=''}
 
